@@ -32,7 +32,7 @@ class FirebaseBackend {
   static CollectionReference<Map<String, dynamic>>? get _savesCol =>
       _firestore?.collection('saves');
 
-  /// Fetch articles from Firebase
+  /// Fetch articles from Firebase, including like/save state from likes & saves collections
   static Future<List<Article>> fetchArticles() async {
     if (_mockMode) {
       return _mockFetchArticles();
@@ -44,7 +44,18 @@ class FirebaseBackend {
         data['id'] = d.id;
         return Article.fromJson(data);
       }).toList();
-      return articles;
+
+      // Merge like/save state from separate collections (likes & saves use articleId as doc ID)
+      final articlesWithState = await Future.wait(articles.map((article) async {
+        final likeDoc = await _likesCol!.doc(article.id).get();
+        final saveDoc = await _savesCol!.doc(article.id).get();
+        return article.copyWith(
+          isLiked: likeDoc.exists,
+          isSaved: saveDoc.exists,
+        );
+      }));
+
+      return articlesWithState;
     } catch (e) {
       SyncObservability.log('Firebase fetchArticles error: $e');
       rethrow;

@@ -82,6 +82,7 @@ class HomeScreen extends ConsumerWidget {
                 }
                 return RefreshIndicator(
                   onRefresh: () async {
+                    await SyncService.forceRefreshArticles();
                     ref.invalidate(articlesProvider);
                   },
                   child: ListView.builder(

@@ -63,6 +63,12 @@ class SyncService {
     return cached.isNotEmpty ? cached : await _fetchAndCacheArticles();
   }
 
+  /// Force refresh from server (e.g. pull-to-refresh) - fetches fresh data including likes/saves
+  static Future<List<Article>> forceRefreshArticles() async {
+    await refreshFromServer();
+    return LocalStorage.getCachedArticles();
+  }
+
   static Future<List<Article>> _fetchAndCacheArticles() async {
     try {
       final articles = await FirebaseBackend.fetchArticles();
